@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Button from './Button';
 import { generateExcuse, CATEGORIES, RELATIONS } from '../data/excuses';
 import { analyzeInvitation } from '../utils/analyzer';
@@ -12,32 +12,84 @@ const ExcuseGenerator = () => {
     const [copied, setCopied] = useState(false);
     const [isAnalyzing, setIsAnalyzing] = useState(false);
 
-    const handleGenerate = () => {
-        setIsAnalyzing(true);
+    const [isAiGenerated, setIsAiGenerated] = useState(false);
 
-        // Simulate AI "thinking" delay
-        setTimeout(() => {
-            let targetCategory = category;
+    // History State
+    const [showHistory, setShowHistory] = useState(false);
+    const [history, setHistory] = useState([]);
 
-            // If user provided text, analyze it
-            if (invitation.trim()) {
-                const analysis = analyzeInvitation(invitation);
-                if (analysis.category) {
-                    targetCategory = analysis.category;
-                    setCategory(targetCategory); // Update UI to show what we picked
-                }
-            }
+    // Load history from local storage on mount
+    useEffect(() => {
+        const saved = localStorage.getItem('excuse_history');
+        if (saved) {
+            setHistory(JSON.parse(saved));
+        }
+    }, []);
 
-            const newExcuse = generateExcuse(targetCategory, relation);
-            setExcuse(newExcuse);
-            setCopied(false);
-            setIsAnalyzing(false);
-        }, 800);
+    const saveToHistory = (newExcuse, promptText) => {
+        const newItem = {
+            id: Date.now(),
+            date: new Date().toLocaleDateString(),
+            excuse: newExcuse,
+            prompt: promptText
+        };
+        const updated = [newItem, ...history];
+        setHistory(updated);
+        localStorage.setItem('excuse_history', JSON.stringify(updated));
     };
 
-    const handleCopy = () => {
-        if (!excuse) return;
-        navigator.clipboard.writeText(excuse).then(() => {
+    const handleGenerate = async () => {
+        setIsAnalyzing(true);
+        setExcuse('');
+
+        // 1. Analyze Invitation (Local Mock)
+        let targetCategory = category;
+        if (invitation.trim()) {
+            const analysis = analyzeInvitation(invitation);
+            if (analysis.category) {
+                targetCategory = analysis.category;
+                setCategory(targetCategory);
+            }
+        }
+
+        // 2. Generate Excuse (Gemini AI or Local Fallback)
+        const promptLabel = invitation.trim() || `Generated for ${relation} (${targetCategory})`;
+
+        try {
+            // Find labels for prompt context
+            const catLabel = CATEGORIES.find(c => c.id === targetCategory)?.label || targetCategory;
+            const relLabel = RELATIONS.find(r => r.id === relation)?.label || relation;
+
+            // Call Gemini
+            const aiResponse = await generateAIExcuse(invitation, relLabel, catLabel);
+
+            if (aiResponse) {
+                setExcuse(aiResponse);
+                setIsAiGenerated(true);
+                saveToHistory(aiResponse, promptLabel);
+            } else {
+                // Fallback to local
+                console.log("Using local fallback");
+                const localExcuse = generateExcuse(targetCategory, relation);
+                setExcuse(localExcuse);
+                setIsAiGenerated(false);
+                saveToHistory(localExcuse, promptLabel);
+            }
+        } catch (err) {
+            console.error("Generation failed", err);
+            const localExcuse = generateExcuse(targetCategory, relation);
+            setExcuse(localExcuse);
+            setIsAiGenerated(false);
+            saveToHistory(localExcuse, promptLabel);
+        }
+
+        setCopied(false);
+        setIsAnalyzing(false);
+    };
+
+    const handleCopy = (text) => {
+        if (!text) return;
+        navigator.clipboard.writeText(text).then(() => {
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
         });
@@ -45,6 +97,12 @@ const ExcuseGenerator = () => {
 
     return (
         <div className="generator-card animate-fade-in">
+            <div className="history-btn-wrapper">
+                <Button variant="icon" onClick={() => setShowHistory(true)} title="View History">
+                    🕒
+                </Button>
+            </div>
+
             <div className="form-group pb-4">
                 <label className="label">Paste their text 💬</label>
                 <textarea
@@ -89,19 +147,43 @@ const ExcuseGenerator = () => {
                 style={{ width: '100%' }}
                 disabled={isAnalyzing}
             >
-                {isAnalyzing ? "Analyzing Text..." : "Generate Excuse"}
+                {isAnalyzing ? "Asking AI..." : "Generate Excuse"}
             </Button>
 
             {excuse && (
                 <div className="result-area animate-fade-in">
+                    {isAiGenerated && <span className="ai-badge">✨ Gemini AI</span>}
                     <p className="excuse-text">"{excuse}"</p>
                     <div className="actions">
                         <span className="copy-feedback">
                             {copied ? "Copied!" : ""}
                         </span>
-                        <Button variant="secondary" onClick={handleCopy} style={{ padding: '6px 12px', fontSize: '0.9rem' }}>
+                        <Button variant="secondary" onClick={() => handleCopy(excuse)} style={{ padding: '6px 12px', fontSize: '0.9rem' }}>
                             Copy
                         </Button>
+                    </div>
+                </div>
+            )}
+
+            {/* History Overlay */}
+            {showHistory && (
+                <div className="history-overlay">
+                    <div className="history-header">
+                        <h3 className="history-title">History 📜</h3>
+                        <Button variant="icon" onClick={() => setShowHistory(false)}>✕</Button>
+                    </div>
+
+                    <div className="history-list">
+                        {history.length === 0 ? (
+                            <div className="empty-history">No excuses yet! Start generating.</div>
+                        ) : (
+                            history.map(item => (
+                                <div key={item.id} className="history-item" onClick={() => handleCopy(item.excuse)}>
+                                    <span className="history-prompt">{item.prompt}</span>
+                                    <div className="history-excuse">"{item.excuse}"</div>
+                                </div>
+                            ))
+                        )}
                     </div>
                 </div>
             )}
