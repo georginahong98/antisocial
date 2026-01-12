@@ -1,0 +1,105 @@
+:root {
+    /* Color Palette - Cute / Colorful Theme */
+    --bg-gradient-start: #ffdef2;
+    /* Light Pink */
+    --bg-gradient-end: #e0f7fa;
+    /* Light Cyan */
+
+    --bg-card: rgba(255, 255, 255, 0.85);
+    --bg-input: #ffffff;
+
+    --text-primary: #5c4b51;
+    /* Warm dark gray/brown */
+    --text-secondary: #8b8b8b;
+    --text-accent: #ff7eb3;
+    /* Hot Pink */
+
+    --accent-primary: #ff7eb3;
+    --accent-hover: #ff5c9d;
+    --accent-secondary: #7afcff;
+    /* Teal accent */
+
+    --border-color: #ffd1e8;
+    --radius-sm: 12px;
+    --radius-md: 20px;
+    --radius-lg: 30px;
+
+    --font-main: 'Quicksand', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+
+    --shadow-soft: 0 10px 25px -5px rgba(255, 126, 179, 0.25), 0 8px 10px -6px rgba(255, 126, 179, 0.1);
+    --shadow-card: 0 20px 40px rgba(0, 0, 0, 0.05);
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-main);
+    background: linear-gradient(135deg, var(--bg-gradient-start) 0%, var(--bg-gradient-end) 100%);
+    color: var(--text-primary);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    -webkit-font-smoothing: antialiased;
+}
+
+#root {
+    width: 100%;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+/* Utilities */
+.container {
+    max-width: 500px;
+    width: 90%;
+    margin: 0 auto;
+}
+
+.title-glow {
+    color: var(--text-primary);
+    text-shadow: 2px 2px 0px #fff;
+}
+
+/* Animations */
+@keyframes bounceIn {
+    0% {
+        transform: scale(0.9);
+        opacity: 0;
+    }
+
+    60% {
+        transform: scale(1.05);
+        opacity: 1;
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+.animate-fade-in {
+    animation: bounceIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+}
+
+.title-emoji {
+    display: inline-block;
+    animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float {
+    0% {
+        transform: translateY(0px);
+    }
+
+    50% {
+        transform: translateY(-10px);
+    }
+
+    100% {
+        transform: translateY(0px);
+    }
+}
